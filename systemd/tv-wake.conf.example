@@ -1,0 +1,11 @@
+TV_MAC=
+
+# Must be a DHCP-reserved IP, or verification checks the wrong device
+TV_HOST=
+
+# From `tv-wake --pair <tv-ip>`; without it, network standby cannot be woken
+TV_TOKEN=
+
+#TV_BROADCAST=255.255.255.255
+#TV_WAKE_ATTEMPTS=5
+#TV_WAKE_INTERVAL=3

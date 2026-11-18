@@ -85,6 +85,20 @@ run_links() {
   echo "Symlinking complete. Backups stored in ${SCRIPT_PATH}/backups."
 }
 
+run_tv_wake() {
+  if ! is_arch; then
+    return
+  fi
+
+  section_start 'Set up TV wake service? [y/n]'
+  read -r RESP
+  if [ "${RESP}" != 'y' ] && [ "${RESP}" != 'Y' ]; then
+    return
+  fi
+
+  setup_tv_wake
+}
+
 main() {
   case "${1:-}" in
   -h | --help)
@@ -108,6 +122,7 @@ main() {
   run_tools
   init_dirs
   run_links
+  run_tv_wake
 
   if [[ "${SHELL}" != */zsh ]]; then
     chsh -s "$(command -v zsh)"
