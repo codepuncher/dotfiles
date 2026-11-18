@@ -1,7 +1,7 @@
 [Unit]
 Description=Turn on the Samsung TV
 Wants=network-online.target
-After=network-online.target
+After=network-online.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 
 [Service]
 Type=exec
@@ -10,4 +10,4 @@ ExecStart=/usr/local/bin/tv-wake
 DynamicUser=yes
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
