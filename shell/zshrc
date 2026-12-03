@@ -107,7 +107,6 @@ if (( ! ${fpath[(Ie)${HOME}/.dotfiles/shell/completions]} )); then
 fi
 autoload -U compinit && compinit
 zmodload -i zsh/complist
-compdef __git_branch_names gpDo
 
 # Node
 export NVM_SYMLINK_CURRENT=true

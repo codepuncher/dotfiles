@@ -54,7 +54,6 @@ Personal dotfiles for Ubuntu, Arch, and macOS systems with comprehensive shell c
 
 ### Custom Utilities (bin/)
 - `alacritty-bg-toggle` - Toggle Alacritty background
-- `countdown-days` - Countdown timer utility
 - `fix-valet-dns` - Fix Laravel Valet DNS issues
 - `logs` - Enhanced log viewing
 - `mix-output-to-input` - Audio routing helper

@@ -40,23 +40,12 @@ alias gcb='git_copy_branch'
 # shellcheck disable=SC2154
 alias git_set_missing_end_of_file='git ls-files -z | while IFS= read -rd "" f; do tail -c1 < "${f}" | read -r _ || echo >> "${f}"; done'
 alias git-get-default-branch='REF="$(git symbolic-ref refs/remotes/origin/HEAD)" && echo "${REF##*/}"'
-function git_get_repo_from_remote() {
-	GIT_PATH="${1:-${PWD}}"
-	GIT_REMOTE="${2-origin}"
-
-	git -C "${GIT_PATH}" remote get-url "${GIT_REMOTE}" | sed 's/\.git//' | sed 's/.*github.com\///g' | sed 's/.*://g'
-}
 function gh_repo_list() {
 	if [ -z "${1}" ]; then
 		echo 'Please specify a repo prefix (e.g. "bedrock")'
 		return
 	fi
 	gh repo list ItinerisLtd --visibility=private --no-archived --source --limit 400 --json name --jq ". | values[] | select(.name | endswith(\"${1}\")) | values[]"
-}
-function gp_pr_create_with_reviewer {
-	[[ -z "${1}" ]] && REVIEWER='ItinerisLtd/php-team' || REVIEWER="${1}"
-
-	gp && gh pr create --fill --reviewer "${REVIEWER}"
 }
 function gp_create_pr {
 	BASE=$(git-get-default-branch)
@@ -236,107 +225,7 @@ alias yrb='y run build'
 alias yrbp='y run build:production'
 
 # WordPress
-wp_db_export() {
-	ENVIRONMENT="${1}"
-	if [[ -z "${ENVIRONMENT}" ]]; then
-		echo 'Please specify an environment'
-		if [[ -f wp-cli.trellis-alias.yml ]]; then
-			rg --color never --no-line-number --only-matching '^@[^:]*' wp-cli.trellis-alias.yml
-			echo '@development'
-		fi
-		return
-	fi
-
-	ENVIRONMENT="${ENVIRONMENT//@/}"
-
-	if [[ 'development' == "${ENVIRONMENT}" ]]; then
-		wp db export - >"${ENVIRONMENT}_db_$(date +%F).sql"
-	else
-		wp "@${ENVIRONMENT}" db export - >"${ENVIRONMENT}_db_$(date +%F).sql"
-	fi
-}
 alias t='trellis'
-wp_get_user_id() {
-	[ -z "${1}" ] && email='wordpress@itineris.co.uk' || email="${1}"
-	wp user get "${email}" --field=ID --format=csv --skip-themes --skip-plugins | head -n1 | tr -d '\n'
-}
-wp_copy_user_id() {
-	wp_get_user_id "${1}" | pbcopy
-}
-wp_reset_local_user_pass() {
-	[ -z "${1}" ] && ENVIRONMENT='development' || ENVIRONMENT="${1}"
-	if [[ "${ENVIRONMENT}" = 'development' ]]; then
-		wp user update "$(wp_get_user_id)" --user_pass=admin --skip-themes --skip-plugins
-	else
-		wp "@${ENVIRONMENT}" user update "$(wp_get_user_id)" --user_pass=admin --skip-themes --skip-plugins
-	fi
-}
-COMMON_UNUSED_LOCAL_PLUGINS=(
-	"acf-content-analysis-for-yoast-seo"
-	"cms-tree-page-view"
-	"cookiebot"
-	"crop-thumbnails"
-	"crop-thumbnails-cdn-cache-busting"
-	"duplicate-post"
-	"forgravity-entryautomation"
-	"forgravity-entryautomation-ftp"
-	"gravity-forms-encrypted-fields"
-	"gravity-forms-google-analytics-event-tracking"
-	"itineris-disable-xml-rpc"
-	"iwp-client"
-	"popup-maker"
-	"redirection"
-	"stream"
-	"tinymce-advanced"
-	"tracking-code-manager"
-	"wordfence-login-security"
-	"wp-all-import-pro"
-	"wp-media-folder"
-	"wp-phpmailer"
-	"wp-rocket"
-	"wp-sentry-integration"
-	"wpai-acf-add-on"
-	"yoast-acf-content-analysis-blacklist"
-)
-wp_activate_common_unused_plugins() {
-	wp plugin activate --skip-themes --skip-plugins "${COMMON_UNUSED_LOCAL_PLUGINS[@]}"
-	gco "$(git root)/web/wp-config.php"
-}
-wp_deactivate_common_unused_plugins() {
-	for i in "${@}"; do
-		case "${i}" in
-		--network)
-			IS_NETWORK=true
-			shift
-			;;
-		esac
-	done
-	if [[ "${IS_NETWORK}" == true ]]; then
-		wp plugin deactivate --skip-themes --skip-plugins --network "${COMMON_UNUSED_LOCAL_PLUGINS[@]}"
-	else
-		wp plugin deactivate --skip-themes --skip-plugins "${COMMON_UNUSED_LOCAL_PLUGINS[@]}"
-	fi
-	gco "$(git root)/web/wp-config.php"
-}
-generate_vault_pass() {
-	vault_pass=$(
-		LC_ALL=C tr -dc A-Za-z0-9 </dev/urandom | head -c 512
-		echo ''
-	)
-	echo "${vault_pass}" >.vault_pass
-}
-delete_posts() {
-	wp post delete "$(wp post list --post_type="${1}" --format=ids)" --force
-}
-publish_draft_posts() {
-	wp post update "$(wp post list --post_type="${1}" --post_status=draft --format=ids)" --post_status=publish
-}
-delete_terms() {
-	wp term delete "${1}" "$(wp term list "${1}" --format=ids)"
-}
-set_posts_statuses() {
-	wp post update "$(wp post list --post_type="${1}" --post_status="${2}" --format=ids)" --post_status="${3}"
-}
 _project_open_root() {
 	printf '%s\n' "${PROJECT_OPEN_ROOT:-${HOME}/Code}"
 }
@@ -538,50 +427,6 @@ project_edit() {
 }
 alias pe='project_edit'
 
-trellis_generate_deploy_key() {
-	remote=$(g remote -v | head -n1 | rg -o 'ItinerisLtd/(.*)-(bedrock|trellis)' | sed 's/trellis/bedrock/g')
-	known_hosts=$(rg 'ansible_host=\d.*\s' hosts/production -o | rg -o '\d.*')
-	trellis key generate --repo "${remote}" --known-hosts "${known_hosts}" --no-provision
-}
-trellis_get_environment_canonical() {
-	if [[ -z "${1}" ]]; then
-		echo 'No environment provided' >&2
-		return 1
-	fi
-
-	if [[ "${PWD}" == *bedrock ]]; then
-		local trellis_path='../trellis'
-	elif [[ "${PWD}" == *trellis ]]; then
-		local trellis_path='.'
-	fi
-
-	if [[ ! -d "${trellis_path}/group_vars/${1}" ]]; then
-		echo "trellis/group_vars/${1} does not exist"
-		return 1
-	fi
-
-	# shellcheck disable=SC2016
-	rg 'canonical:\s(.*)' "${trellis_path}/group_vars/${1}/wordpress_sites.yml" --only-matching --no-line-number --replace '$1'
-}
-gh_set_vault_pass() {
-	remote=$(g remote -v | head -n1 | rg -o 'ItinerisLtd/(.*)-(bedrock|trellis)' | sed 's/-trellis//g;s/-bedrock//g')
-	if [[ "${PWD}" == *bedrock ]]; then
-		local vault_pass='../trellis/.vault_pass'
-	elif [[ "${PWD}" == *trellis ]]; then
-		local vault_pass='./.vault_pass'
-	fi
-	gh secret set ANSIBLE_VAULT_PASSWORD --repo "${remote}-trellis" <"${vault_pass}"
-	gh secret set ANSIBLE_VAULT_PASSWORD --repo "${remote}-bedrock" <"${vault_pass}"
-}
-gh_set_repo_pat() {
-	if [ -z "${1}" ]; then
-		echo 'Please provide a PAT.'
-		exit 1
-	fi
-
-	remote=$(g remote -v | head -n1 | rg -o 'ItinerisLtd/(.*)-(bedrock|trellis)' | sed 's/-trellis//g;s/-bedrock//g')
-	gh secret set REPO_PAT -b "${1}" --repo "${remote}-bedrock"
-}
 valet() {
   if [ ! -f /usr/local/bin/valet ]; then
     COMPOSER_BIN_PATH="$(composer config -g home)/vendor/bin"
@@ -615,19 +460,6 @@ valet() {
 
 	/usr/local/bin/valet "${ARGS[@]}"
 }
-wp_valet_link_all_network_sites() {
-	WSL_WINDOWS_HOSTS_FILE='/mnt/c/Windows/System32/drivers/etc/hosts'
-	for DOMAIN in $(wp site list --field=url); do
-		DOMAIN="${DOMAIN%.*}"
-		DOMAIN="${DOMAIN##*/}"
-		echo "${DOMAIN}"
-		valet link --secure "${DOMAIN}"
-		if [ -f "${WSL_WINDOWS_HOSTS_FILE}" ]; then
-			LINE="127.0.0.1 ${DOMAIN}.test"
-			sudo bash -c "echo ${LINE} >> ${WSL_WINDOWS_HOSTS_FILE}" && echo "${DOMAIN} added to Windows Hosts file"
-		fi
-	done
-}
 
 # Navigation
 alias up1='cd ..'
@@ -655,24 +487,14 @@ alias lla='ls -lAhiF'
 if [[ "${OSTYPE:0:6}" =~ ^linux.* ]]; then
 	alias open='xdg-open'
 fi
-alias watch_error_log='tail -f ~/.valet/Log/nginx-error.log'
 alias ducks='du -cks * | sort -rn | head'
 alias whatsmyip='curl -s https://api.ipify.org; echo'
 alias show_path='echo ${PATH} | tr -s ":" "\n"'
 alias generate_string='openssl rand -base64 500 | tr -dc "a-zA-Z0-9" | fold -w 128 | head -n 1'
-alias generate_satis_pass='openssl rand -base64 500 | tr -dc a-zA-Z0-9 | fold -w 64 | head -n 1'
 alias generate_password='openssl rand -base64 24'
 alias clear_dns_cache='sudo killall -HUP mDNSResponder'
 alias find_bad_words='curl --silent http://www.bannedwordlist.com/lists/swearWords.txt > /tmp/badwords && rg --word-regexp --file=/tmp/badwords'
 alias rg_ip_address='rg "(?:[0-9]{1,3}\.){3}[0-9]{1,3}" --only-matching'
-alias sc='sudo systemctl'
-alias scu='systemctl --user'
-alias jc='journalctl'
-alias jcu='journalctl --user'
-
-watch_file() {
-	tail -f "${1}" | bat --paging=never -l log
-}
 
 # Tmux
 tmux_layout() {
@@ -696,61 +518,7 @@ tmux_layout() {
 	cd "${working_dir}" && "${layout_file}" && cd "${cwd}" || exit
 }
 
-# Previews
-mdp() {
-	pandoc "${1}" | lynx -stdin
-}
-
-# Laravel
-alias sail='[ -f sail ] && bash sail || bash vendor/bin/sail'
-
-# PHP
-php_switch_version() {
-	VERSION="${1//[!0-9]/}"
-	if [[ -z "${VERSION}" ]]; then
-		echo 'No version provided.'
-		return
-	fi
-
-	ORIGINAL_CLI_PATH='/usr/bin/php'
-	NEW_CLI_PATH="${ORIGINAL_CLI_PATH}${VERSION}"
-	if [[ ! -f "${NEW_CLI_PATH}" ]]; then
-		echo "${NEW_CLI_PATH} does not exist."
-		return
-	fi
-
-	if [[ ! -L "${ORIGINAL_CLI_PATH}" ]]; then
-		echo "${ORIGINAL_CLI_PATH} is not a symlink so you shall not pass."
-		return
-	fi
-
-	ORIGINAL_UNIT_PATH='/usr/lib/systemd/system/php-fpm.service'
-	NEW_UNIT_PATH="/usr/lib/systemd/system/php-fpm${VERSION}.service"
-	if [[ ! -f "${NEW_UNIT_PATH}" ]]; then
-		echo "${NEW_UNIT_PATH} does not exist."
-		return
-	fi
-
-	if [[ ! -L "${ORIGINAL_UNIT_PATH}" ]]; then
-		echo "${ORIGINAL_UNIT_PATH} is not a symlink so you shall not pass."
-		return
-	fi
-
-	echo "Switching to php${VERSION}..."
-	sudo rm "${ORIGINAL_CLI_PATH}" && sudo ln -s "${NEW_CLI_PATH}" "${ORIGINAL_CLI_PATH}"
-
-	sudo systemctl disable php-fpm
-	sudo rm "${ORIGINAL_UNIT_PATH}" && sudo ln -s "${NEW_UNIT_PATH}" "${ORIGINAL_UNIT_PATH}"
-	sudo systemctl restart php-fpm
-	sudo systemctl enable php-fpm
-}
-
 # WSL
 alias op='op.exe'
-settitle() {
-	# shellcheck disable=SC2154
-	export PS1='${debian_chroot:+($debian_chroot)}\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
-	echo -ne '\033]0;'"$1"'\a'
-}
 
 # vim: set filetype=bash :
