@@ -1,8 +1,5 @@
 #!/usr/bin/env bash
 
-# shellcheck source=/dev/null
-source "${HOME}/.dotfiles/shell/os.sh"
-
 # SSH
 if is_wsl; then
 	alias ssh='ssh.exe'
@@ -31,9 +28,9 @@ function gbn() {
 function gbr() {
 	gb -m "${1:-$(date +%F)}"
 }
-if [[ "${OSTYPE:0:6}" =~ ^linux.* ]]; then
+if is_linux; then
 	alias git_copy_branch='gb --show-current | xclip -selection c'
-elif [[ "${OSTYPE:0:6}" = 'darwin' ]]; then
+elif is_macos; then
 	alias git_copy_branch='gb --show-current | pbcopy'
 fi
 alias gcb='git_copy_branch'
@@ -224,8 +221,10 @@ alias yrm='y remove'
 alias yrb='y run build'
 alias yrbp='y run build:production'
 
-# WordPress
+# Trellis
 alias t='trellis'
+
+# Project navigation
 _project_open_root() {
 	printf '%s\n' "${PROJECT_OPEN_ROOT:-${HOME}/Code}"
 }
@@ -477,14 +476,14 @@ fi
 ## Ensure full path is created
 alias mkdir='mkdir -p'
 ## Ensure coloured output on ls
-if [[ "${OSTYPE:0:6}" =~ ^linux.* ]]; then
+if is_linux; then
 	alias ls='ls --color -F'
-elif [[ "${OSTYPE:0:6}" = "darwin" ]]; then
+elif is_macos; then
 	alias ls='ls -GF'
 fi
 alias ll='ls -lhiF'
 alias lla='ls -lAhiF'
-if [[ "${OSTYPE:0:6}" =~ ^linux.* ]]; then
+if is_linux; then
 	alias open='xdg-open'
 fi
 alias ducks='du -cks * | sort -rn | head'

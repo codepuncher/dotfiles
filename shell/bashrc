@@ -105,8 +105,8 @@ if [ -f ~/.bash_aliases ]; then
     . ~/.bash_aliases
 fi
 
-if [ -f ~/.bash_aliases ]; then
-    . ~/.shell_aliases
+if [ -f ~/.dotfiles/shell/init.sh ]; then
+    . ~/.dotfiles/shell/init.sh
 fi
 
 # enable programmable completion features (you don't need to enable
