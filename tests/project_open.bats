@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for project_open discovery/cache/resolution (shell/aliases).
+# Tests for project_open discovery/cache/resolution (shell/functions.sh).
 # shellcheck disable=SC2030,SC2031 # BATS runs each test in a subshell by design
 
 load test_helper
