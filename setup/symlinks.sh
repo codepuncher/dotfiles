@@ -24,7 +24,6 @@ move_link() {
 }
 
 init_links() {
-  move_link .shell_variables shell/variables
   move_link .bashrc shell/bashrc
   move_link .profile shell/profile
   move_link .zshrc shell/zshrc
