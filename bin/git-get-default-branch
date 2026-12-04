@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Prints the default branch of the origin remote, for example "main".
+
+set -euo pipefail
+
+ref="$(git symbolic-ref refs/remotes/origin/HEAD)"
+echo "${ref##*/}"
