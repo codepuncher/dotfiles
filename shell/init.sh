@@ -24,8 +24,10 @@ for DOTFILES_SHELL_FILE in "${DOTFILES_SHELL_DIR}"/aliases/*.sh; do
 	source "${DOTFILES_SHELL_FILE}"
 done
 
-# shellcheck source=/dev/null
-source "${DOTFILES_SHELL_DIR}/functions.sh"
+for DOTFILES_SHELL_FILE in "${DOTFILES_SHELL_DIR}"/functions/*.sh; do
+	# shellcheck source=/dev/null
+	source "${DOTFILES_SHELL_FILE}"
+done
 
 DOTFILES_IS_SHELL_LOADED=1
 unset DOTFILES_SHELL_SOURCE DOTFILES_SHELL_FILE

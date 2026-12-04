@@ -28,6 +28,9 @@ setup() {
 
 	run alias gs
 	assert_success
+
+	run type -t project_open
+	assert_output 'function'
 }
 
 @test "init.sh can be sourced twice" {

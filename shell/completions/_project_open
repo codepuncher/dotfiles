@@ -2,9 +2,9 @@
 
 # Autoloaded via $fpath so compinit (re)registers it on every run, surviving
 # the repeated/deferred compinit calls in zshrc. Discovery helpers live in
-# shell/functions.sh and are available in the interactive shell.
+# shell/functions/project-open.sh and are available in the interactive shell.
 
-# Succeed with no candidates if the discovery helpers (from shell/functions.sh) aren't
+# Succeed with no candidates if the discovery helpers (from shell/functions/project-open.sh) aren't
 # loaded yet, so zsh doesn't treat this as a failed completer.
 (( $+functions[_project_open_projects] )) || return 0
 
