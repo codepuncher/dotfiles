@@ -158,9 +158,9 @@ if ! type trellis &>/dev/null; then
 fi
 eval "$(trellis shell-init zsh)"
 
-# Load aliases
-if [ -f "${HOME}/.shell_aliases" ]; then
-	source "${HOME}/.shell_aliases"
+# Load shell libraries, aliases and functions
+if [ -f "${HOME}/.dotfiles/shell/init.sh" ]; then
+	source "${HOME}/.dotfiles/shell/init.sh"
 fi
 
 # Set local and remote editor

@@ -12,7 +12,7 @@ setup() {
 	export CALLS
 
 	# shellcheck source=/dev/null
-	source "${HOME}/.dotfiles/shell/aliases"
+	source "${HOME}/.dotfiles/shell/init.sh"
 
 	# Stub gh: `repo view` prints ${SETTINGS}, everything else is recorded.
 	gh() {

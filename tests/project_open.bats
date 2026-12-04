@@ -27,7 +27,7 @@ setup() {
 		"${ROOT}/wordpress/plain/site/wp-content/themes/plain/.git"
 	touch "${ROOT}/wordpress/plain/site/wp-config.php"
 
-	# shell/aliases sources ${HOME}/.dotfiles/shell/os.sh, so point HOME at a
+	# shell/init.sh is sourced through ${HOME}/.dotfiles, so point HOME at a
 	# temp dir whose .dotfiles symlinks to this repo. That lets the suite run
 	# from any checkout path, not only ~/.dotfiles.
 	TEST_HOME="$(temp_make)"
@@ -35,7 +35,7 @@ setup() {
 	export HOME="${TEST_HOME}"
 
 	# shellcheck source=/dev/null
-	source "${HOME}/.dotfiles/shell/aliases"
+	source "${HOME}/.dotfiles/shell/init.sh"
 }
 
 teardown() {
