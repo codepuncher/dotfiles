@@ -55,6 +55,7 @@ Personal dotfiles for Ubuntu, Arch, and macOS systems with comprehensive shell c
 ### Custom Utilities (bin/)
 - `alacritty-bg-toggle` - Toggle Alacritty background
 - `fix-valet-dns` - Fix Laravel Valet DNS issues
+- `git-get-default-branch` - Print the default branch of the origin remote
 - `logs` - Enhanced log viewing
 - `mix-output-to-input` - Audio routing helper
 - `mpris-currently-playing` - Display current media playback

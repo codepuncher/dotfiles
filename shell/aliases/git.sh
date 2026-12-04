@@ -22,5 +22,4 @@ fi
 alias gcb='git_copy_branch'
 # shellcheck disable=SC2154
 alias git_set_missing_end_of_file='git ls-files -z | while IFS= read -rd "" f; do tail -c1 < "${f}" | read -r _ || echo >> "${f}"; done'
-alias git-get-default-branch='REF="$(git symbolic-ref refs/remotes/origin/HEAD)" && echo "${REF##*/}"'
 alias gfrh='gf --all --prune && gr --hard "@{u}"'

@@ -6,13 +6,6 @@ function gbn() {
 function gbr() {
 	gb -m "${1:-$(date +%F)}"
 }
-function gh_repo_list() {
-	if [ -z "${1}" ]; then
-		echo 'Please specify a repo prefix (e.g. "bedrock")'
-		return
-	fi
-	gh repo list ItinerisLtd --visibility=private --no-archived --source --limit 400 --json name --jq ". | values[] | select(.name | endswith(\"${1}\")) | values[]"
-}
 function gp_create_pr {
 	BASE=$(git-get-default-branch)
 	SHOULD_FILL=false
