@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for gh_check_merge merge method selection (shell/aliases).
+# Tests for gh_check_merge merge method selection (shell/functions.sh).
 # shellcheck disable=SC2030,SC2031 # BATS runs each test in a subshell by design
 
 load test_helper

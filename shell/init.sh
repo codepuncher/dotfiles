@@ -18,8 +18,14 @@ for DOTFILES_SHELL_FILE in "${DOTFILES_SHELL_DIR}"/lib/*.sh; do
 	source "${DOTFILES_SHELL_FILE}"
 done
 
+# Aliases load before functions: both shells expand aliases when a function body is parsed.
+for DOTFILES_SHELL_FILE in "${DOTFILES_SHELL_DIR}"/aliases/*.sh; do
+	# shellcheck source=/dev/null
+	source "${DOTFILES_SHELL_FILE}"
+done
+
 # shellcheck source=/dev/null
-source "${DOTFILES_SHELL_DIR}/aliases"
+source "${DOTFILES_SHELL_DIR}/functions.sh"
 
 DOTFILES_IS_SHELL_LOADED=1
 unset DOTFILES_SHELL_SOURCE DOTFILES_SHELL_FILE

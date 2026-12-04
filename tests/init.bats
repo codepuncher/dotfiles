@@ -25,6 +25,9 @@ setup() {
 
 	run type -t gh_check_merge
 	assert_output 'function'
+
+	run alias gs
+	assert_success
 }
 
 @test "init.sh can be sourced twice" {

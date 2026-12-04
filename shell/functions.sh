@@ -1,42 +1,12 @@
 #!/usr/bin/env bash
 
-# SSH
-if is_wsl; then
-	alias ssh='ssh.exe'
-	alias ssh-add='ssh-add.exe'
-	alias ssh-keygen='ssh-keygen.exe'
-fi
-
 # Git
-alias g='git'
-alias ga='g add'
-alias gaa='ga -A'
-alias gb='g branch'
-alias gc='g commit'
-alias gcl='g clone'
-alias gco='g checkout'
-alias gd='g diff'
-alias gf='g fetch -vp --all'
-alias gl='g log'
-alias gm='g merge'
-alias gp='g push'
-alias gr='g reset'
-alias gs='g status -sb'
 function gbn() {
 	gco -b "${1:-$(date +%F)}"
 }
 function gbr() {
 	gb -m "${1:-$(date +%F)}"
 }
-if is_linux; then
-	alias git_copy_branch='gb --show-current | xclip -selection c'
-elif is_macos; then
-	alias git_copy_branch='gb --show-current | pbcopy'
-fi
-alias gcb='git_copy_branch'
-# shellcheck disable=SC2154
-alias git_set_missing_end_of_file='git ls-files -z | while IFS= read -rd "" f; do tail -c1 < "${f}" | read -r _ || echo >> "${f}"; done'
-alias git-get-default-branch='REF="$(git symbolic-ref refs/remotes/origin/HEAD)" && echo "${REF##*/}"'
 function gh_repo_list() {
 	if [ -z "${1}" ]; then
 		echo 'Please specify a repo prefix (e.g. "bedrock")'
@@ -86,7 +56,6 @@ function gp_create_pr {
 
 	sleep 5 && gh pr view -w
 }
-alias gfrh='gf --all --prune && gr --hard "@{u}"'
 unalias gh_check_merge 2>/dev/null || true
 # Watches checks, then merges. With --wait, a merge blocked on approval is retried every 15s.
 # A failed check, a conflict or a closed PR is final and is never retried.
@@ -158,18 +127,6 @@ gh_check_merge() {
 	done
 }
 
-# Composer
-alias c='composer'
-alias cda='c dump-autoload'
-alias ci='c install'
-alias cr='c require'
-alias crd='cr --dev'
-alias crm='c remove'
-alias cu='c update'
-alias cg='c global'
-alias cgrm='cg remove'
-alias cgr='cg require'
-alias cgu='cg update'
 crc() {
 	PACKAGE="${1}"
 	if [ -z "${PACKAGE}" ]; then
@@ -208,21 +165,6 @@ crmc() {
 
 	crm "${PACKAGE}" && ga composer.* && gc -m "${MESSAGE}"
 }
-
-# Node
-alias y='yarn'
-alias yi='yarn install --frozen-lockfile'
-alias yg='y global'
-alias ya='y add'
-alias yga='yg add'
-alias yad='ya -D'
-alias ygad='yga -D'
-alias yrm='y remove'
-alias yrb='y run build'
-alias yrbp='y run build:production'
-
-# Trellis
-alias t='trellis'
 
 # Project navigation
 _project_open_root() {
@@ -343,7 +285,6 @@ project_open() {
 	# shellcheck disable=SC2164
 	cd "${NEW_PATH}"
 }
-alias po='project_open'
 
 _project_open_projects() {
 	local proj
@@ -424,7 +365,6 @@ project_edit() {
 
 	cd "${NEW_PATH}" && tmux_layout dev || return
 }
-alias pe='project_edit'
 
 valet() {
   if [ ! -f /usr/local/bin/valet ]; then
@@ -460,41 +400,6 @@ valet() {
 	/usr/local/bin/valet "${ARGS[@]}"
 }
 
-# Navigation
-alias up1='cd ..'
-alias up2='cd ../..'
-alias up3='cd ../../..'
-alias up4='cd ../../../..'
-alias up5='cd ../../../../..'
-
-# Misc
-alias v='vim'
-## Use NVIM instead of VIM if installed
-if type nvim >/dev/null 2>&1; then
-	alias vim='nvim'
-fi
-## Ensure full path is created
-alias mkdir='mkdir -p'
-## Ensure coloured output on ls
-if is_linux; then
-	alias ls='ls --color -F'
-elif is_macos; then
-	alias ls='ls -GF'
-fi
-alias ll='ls -lhiF'
-alias lla='ls -lAhiF'
-if is_linux; then
-	alias open='xdg-open'
-fi
-alias ducks='du -cks * | sort -rn | head'
-alias whatsmyip='curl -s https://api.ipify.org; echo'
-alias show_path='echo ${PATH} | tr -s ":" "\n"'
-alias generate_string='openssl rand -base64 500 | tr -dc "a-zA-Z0-9" | fold -w 128 | head -n 1'
-alias generate_password='openssl rand -base64 24'
-alias clear_dns_cache='sudo killall -HUP mDNSResponder'
-alias find_bad_words='curl --silent http://www.bannedwordlist.com/lists/swearWords.txt > /tmp/badwords && rg --word-regexp --file=/tmp/badwords'
-alias rg_ip_address='rg "(?:[0-9]{1,3}\.){3}[0-9]{1,3}" --only-matching'
-
 # Tmux
 tmux_layout() {
 	if [[ -z "${TMUX}" ]]; then
@@ -516,8 +421,5 @@ tmux_layout() {
 
 	cd "${working_dir}" && "${layout_file}" && cd "${cwd}" || exit
 }
-
-# WSL
-alias op='op.exe'
 
 # vim: set filetype=bash :
