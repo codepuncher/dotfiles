@@ -12,10 +12,10 @@ Personal dotfiles for Ubuntu, Arch, and macOS systems with comprehensive shell c
 - **Auto-suggestions** - fish-like autosuggestions with [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)
 - **History Substring Search** - intelligent history search with [zsh-history-substring-search](https://github.com/zsh-users/zsh-history-substring-search)
 - **Oh My Zsh Plugins** - npm and composer plugin integration
-- **Custom Aliases** - extensive Git, Docker, npm, and system aliases
-- **Custom Functions** - utility functions for package management and development workflows
-- **Environment Variables** - secure `.env` support via `.shell_env.example`
-- **Extensible** - load custom aliases from `~/.aliases` directory
+- **Custom Aliases** - Git, Composer, Yarn, WordPress, and system aliases
+- **Custom Functions** - project switcher (`po`), PR helpers (`gp_create_pr`, `gh_check_merge`), and Composer require-and-commit helpers
+- **Environment Variables** - secrets loaded from `~/.shell_env` (template: `.shell_env.example`)
+- **Extensible** - add `.sh` files to `shell/aliases/` or `shell/functions/` and `shell/init.sh` loads them
 
 ### Terminal Emulators
 - **Alacritty** - GPU-accelerated terminal with TokyoNight theme and JetBrains Mono font
@@ -109,7 +109,6 @@ The setup script will prompt you to:
 
 3. **Symlink Dotfiles** (recommended) - Creates symlinks for:
    - Shell configs (`.zshrc`, `.bashrc`, `.profile`)
-   - Shell variables and aliases
    - Tmux configuration
    - Neovim configuration
    - Git configuration
@@ -133,17 +132,15 @@ After completion, the script will launch ZSH with your new configuration.
 ## 🔧 Configuration
 
 ### Environment Variables
-Copy `.shell_env.example` to `~/.env` and add your secrets:
+Copy `.shell_env.example` to `~/.shell_env` and add your secrets:
 ```bash
-cp ~/.dotfiles/.shell_env.example ~/.env
+cp ~/.dotfiles/.shell_env.example ~/.shell_env
 ```
 
-### Custom Aliases
-Add your own aliases by creating files in `~/.aliases/`:
-```bash
-mkdir -p ~/.aliases
-echo "alias myalias='my command'" > ~/.aliases/custom
-```
+### Custom Aliases and Functions
+Add alias files to `shell/aliases/` and function files to `shell/functions/`.
+`shell/init.sh` loads every `*.sh` file in `lib/`, then `aliases/`, then `functions/`.
+Aliases load first because both shells expand aliases when they parse a function body.
 
 ### Tmux Plugins
 After first tmux launch, install plugins with: `prefix + I` (default: `Ctrl+b` then `Shift+i`)
@@ -180,7 +177,12 @@ After first tmux launch, install plugins with: `prefix + I` (default: `Ctrl+b` t
 ├── git/              # Git configuration
 ├── media/            # Media player configs (Spotifyd)
 ├── nvim/             # Neovim configuration
-├── shell/            # Shell configs, aliases, functions
+├── shell/            # Shell configs
+│   ├── init.sh       # Loads lib/, aliases/ and functions/
+│   ├── lib/          # OS helpers (is_wsl, is_linux, is_macos)
+│   ├── aliases/      # Aliases, one file per topic
+│   ├── functions/    # Functions, one file per topic
+│   └── completions/  # Zsh completions
 ├── templates/        # Configuration templates
 ├── terminals/        # Terminal emulator configs
 ├── tmux/             # Tmux configuration
