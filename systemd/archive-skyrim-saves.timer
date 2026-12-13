@@ -1,0 +1,9 @@
+[Unit]
+Description=Move old Skyrim saves to the HDD every week
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+
+[Install]
+WantedBy=timers.target
