@@ -1,0 +1,9 @@
+[Unit]
+Description=Move old Skyrim saves to the HDD
+RequiresMountsFor=/run/media/shared
+
+[Service]
+Type=oneshot
+ExecStart=%h/.dotfiles/bin/archive-skyrim-saves --no-dry-run
+Nice=19
+IOSchedulingClass=idle

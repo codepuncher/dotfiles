@@ -1,0 +1,265 @@
+#!/usr/bin/env bash
+
+if ((BASH_VERSINFO[0] < 4)); then
+  echo 'Error: This script requires Bash 4.0 or later.' >&2
+  echo "Your Bash version: ${BASH_VERSION}" >&2
+  exit 1
+fi
+
+set -euo pipefail
+
+# shellcheck disable=SC1091
+source "${BASH_SOURCE%/*}/../lib/output.sh"
+
+PROGRAM="${0##*/}"
+DEFAULT_SOURCE="${HOME}/.local/share/Steam/steamapps/compatdata/489830/pfx/drive_c/users/steamuser/Documents/My Games/Skyrim Special Edition/Saves"
+DEFAULT_DEST='/run/media/shared/Backups/Skyrim Special Edition/Saves'
+SAVE_PATTERN='^Save([0-9]+)_.*_([0-9]{14})_[0-9]+_[0-9]+\.ess$'
+USAGE="\
+Move all but the newest Skyrim SE saves to the HDD archive.
+A save's .ess, .skse and .ess.tmp files move together.
+
+${TEXT_BOLD}${TEXT_BLUE}Usage${TPUT_RESET}:
+  ${PROGRAM} [OPTIONS]...
+
+${TEXT_BOLD}${TEXT_BLUE}Examples${TPUT_RESET}:
+  ${PROGRAM}
+  ${PROGRAM} --keep=100 --no-dry-run
+
+${TEXT_BOLD}${TEXT_BLUE}Options${TPUT_RESET}:
+  --keep=N        Number of newest saves to keep [default: 200].
+  --source=DIR    Skyrim Saves directory [default: ${DEFAULT_SOURCE}].
+  --dest=DIR      Archive directory, which must already exist [default: ${DEFAULT_DEST}].
+  --no-dry-run    Make the changes. Without it the script only shows what it would do.
+  -h, --help      Show this help message.
+"
+
+help_text() {
+  echo "${USAGE}"
+}
+
+human_bytes() {
+  numfmt --to=iec --suffix=B "${1}"
+}
+
+save_time() {
+  [[ "${1}" =~ ${SAVE_PATTERN} ]]
+  local TS="${BASH_REMATCH[2]}"
+
+  printf '%s-%s-%s %s:%s:%s' "${TS:0:4}" "${TS:4:2}" "${TS:6:2}" "${TS:8:2}" "${TS:10:2}" "${TS:12:2}"
+}
+
+list_bytes() {
+  tr '\n' '\0' <"${LIST}" | (CDPATH='' cd -- "${1}" && du -cb --files0-from=-) | tail -n 1 | cut -f1
+}
+
+KEEP=200
+SOURCE="${DEFAULT_SOURCE}"
+DEST="${DEFAULT_DEST}"
+DRY_RUN=true
+
+while [[ $# -gt 0 ]]; do
+  case "${1}" in
+  --keep=*)
+    KEEP="${1#*=}"
+    shift
+    ;;
+  --source=*)
+    SOURCE="${1#*=}"
+    shift
+    ;;
+  --dest=*)
+    DEST="${1#*=}"
+    shift
+    ;;
+  --no-dry-run)
+    DRY_RUN=false
+    shift
+    ;;
+  -h | --help)
+    help_text
+    exit 0
+    ;;
+  *)
+    help_text >&2
+    fail "Unknown argument: ${1}"
+    ;;
+  esac
+done
+
+SOURCE="${SOURCE%/}"
+DEST="${DEST%/}"
+
+if [[ ! "${KEEP}" =~ ^[0-9]+$ ]]; then
+  fail "--keep must be a non-negative integer: ${KEEP}"
+fi
+KEEP=$((10#${KEEP}))
+
+for CMD in rsync pgrep flock numfmt cmp du df split; do
+  if ! command -v "${CMD}" &>/dev/null; then
+    fail "${CMD} is not installed"
+  fi
+done
+
+if [[ ! -d "${SOURCE}" ]]; then
+  fail "Skyrim Saves directory ${SOURCE} does not exist."
+fi
+
+if [[ ! -d "${DEST}" ]]; then
+  fail "Archive directory ${DEST} does not exist. Is the drive mounted?"
+fi
+
+if [[ "$(realpath -- "${SOURCE}")" == "$(realpath -- "${DEST}")" ]]; then
+  fail 'The saves and archive directories are the same.'
+fi
+
+exec 9>>"${XDG_RUNTIME_DIR:-/tmp}/${PROGRAM}.lock"
+if ! flock -n 9; then
+  fail "Another ${PROGRAM} run is in progress."
+fi
+
+if pgrep -f 'SkyrimSE[.]exe' >/dev/null; then
+  info 'SkyrimSE.exe is running, so nothing was moved. Run again after quitting the game.'
+  exit 0
+fi
+
+if [[ "${DRY_RUN}" == true ]]; then
+  warn 'Dry run (the default) - no changes will be made. Re-run with --no-dry-run to make them.'
+fi
+
+TMP_DIR="$(mktemp -d)"
+trap 'rm -rf -- "${TMP_DIR}"' EXIT
+LIST="${TMP_DIR}/list"
+: >"${LIST}"
+
+find "${SOURCE}" -maxdepth 1 -type f -name 'Save*.ess' -printf '%f\n' >"${TMP_DIR}/found"
+while IFS= read -r NAME; do
+  if [[ ! "${NAME}" =~ ${SAVE_PATTERN} ]]; then
+    warn "Skipping a save with an unexpected name: ${NAME}"
+    continue
+  fi
+  printf '%s %s %s\n' "${BASH_REMATCH[2]}" "${BASH_REMATCH[1]}" "${NAME}"
+done <"${TMP_DIR}/found" | sort -k1,1nr -k2,2nr | cut -d' ' -f3- >"${TMP_DIR}/sorted"
+mapfile -t SAVES <"${TMP_DIR}/sorted"
+info "Found ${#SAVES[@]} saves, keeping the newest ${KEEP}"
+
+MOVED=()
+IDENTICAL=0
+DIFFERING=0
+for ESS in "${SAVES[@]:KEEP}"; do
+  BASE="${ESS%.ess}"
+  GROUP=()
+  for FILE in "${BASE}.ess" "${BASE}.skse" "${BASE}.ess.tmp"; do
+    if [[ -f "${SOURCE}/${FILE}" ]]; then
+      GROUP+=("${FILE}")
+    fi
+  done
+  if [[ ! -f "${SOURCE}/${BASE}.skse" ]]; then
+    warn "No .skse file for ${ESS}"
+  fi
+
+  GROUP_IDENTICAL=0
+  CONFLICT=false
+  for FILE in "${GROUP[@]}"; do
+    if [[ ! -e "${DEST}/${FILE}" ]]; then
+      continue
+    fi
+
+    if cmp -s -- "${SOURCE}/${FILE}" "${DEST}/${FILE}"; then
+      GROUP_IDENTICAL=$((GROUP_IDENTICAL + 1))
+      continue
+    fi
+
+    warn "${FILE} already exists in the archive with different contents, so this save stays in place"
+    CONFLICT=true
+  done
+  if [[ "${CONFLICT}" == true ]]; then
+    DIFFERING=$((DIFFERING + 1))
+    continue
+  fi
+
+  IDENTICAL=$((IDENTICAL + GROUP_IDENTICAL))
+  printf '%s\n' "${GROUP[@]}" >>"${LIST}"
+  MOVED+=("${ESS}")
+done
+
+EXIT_STATUS=0
+if ((DIFFERING > 0)); then
+  warn "${DIFFERING} save(s) left in place: the archive has a different file with the same name"
+  EXIT_STATUS=1
+fi
+
+if ((${#MOVED[@]} == 0)); then
+  info 'Nothing to move'
+  exit "${EXIT_STATUS}"
+fi
+
+FILE_COUNT="$(wc -l <"${LIST}")"
+TOTAL_BYTES="$(list_bytes "${SOURCE}")"
+SOURCE_BYTES="$(du -sb "${SOURCE}" | cut -f1)"
+AVAILABLE_BYTES="$(df --output=avail -B1 "${DEST}" | tail -n 1 | tr -d ' ')"
+
+info "Saves to move: ${#MOVED[@]} (${FILE_COUNT} files, $(human_bytes "${TOTAL_BYTES}"))"
+info "Oldest: $(save_time "${MOVED[-1]}")  ${MOVED[-1]}"
+info "Newest: $(save_time "${MOVED[0]}")  ${MOVED[0]}"
+if ((IDENTICAL > 0)); then
+  info "${IDENTICAL} file(s) are already in the archive with identical contents and will only be removed from the Skyrim Saves directory"
+fi
+info "Skyrim Saves directory size: $(human_bytes "${SOURCE_BYTES}") now, $(human_bytes "$((SOURCE_BYTES - TOTAL_BYTES))") after"
+
+if ((TOTAL_BYTES >= AVAILABLE_BYTES)); then
+  fail "Not enough space in ${DEST}: need $(human_bytes "${TOTAL_BYTES}"), have $(human_bytes "${AVAILABLE_BYTES}")"
+fi
+
+if [[ "${DRY_RUN}" == true ]]; then
+  exit "${EXIT_STATUS}"
+fi
+
+set_step_total 3
+step_info "Copying ${FILE_COUNT} files ($(human_bytes "${TOTAL_BYTES}")) to ${DEST}"
+RSYNC_INFO='--info=progress0'
+if [[ -t 1 ]]; then
+  RSYNC_INFO='--info=progress2'
+fi
+rsync -a "${RSYNC_INFO}" --files-from="${LIST}" "${SOURCE}/" "${DEST}/"
+
+step_info 'Checking the copies with checksums'
+split -l 100 -d -a 4 "${LIST}" "${TMP_DIR}/batch."
+CHECKED=0
+for BATCH in "${TMP_DIR}"/batch.*; do
+  CHANGES="$(rsync -ai --checksum --dry-run --files-from="${BATCH}" "${SOURCE}/" "${DEST}/")" || {
+    end_progress
+    fail 'The checksum check could not run (rsync error above). Nothing was removed.'
+  }
+  if [[ -n "${CHANGES}" ]]; then
+    end_progress
+    echo "${CHANGES}" >&2
+    fail 'The archive copy differs from the saves (rsync output above). Nothing was removed.'
+  fi
+  CHECKED=$((CHECKED + $(wc -l <"${BATCH}")))
+  progress "Checked ${CHECKED}/${FILE_COUNT} files"
+done
+end_progress
+
+PRESENT=0
+while IFS= read -r FILE; do
+  if [[ -f "${DEST}/${FILE}" ]]; then
+    PRESENT=$((PRESENT + 1))
+  fi
+done <"${LIST}"
+if ((PRESENT != FILE_COUNT)); then
+  fail "Only ${PRESENT} of ${FILE_COUNT} files are in the archive. Nothing was removed."
+fi
+
+DEST_BYTES="$(list_bytes "${DEST}")"
+if ((DEST_BYTES != TOTAL_BYTES)); then
+  fail "The archive copy is ${DEST_BYTES} bytes, the saves are ${TOTAL_BYTES} bytes. Nothing was removed."
+fi
+
+step_info "Removing ${FILE_COUNT} files from ${SOURCE}"
+while IFS= read -r FILE; do
+  rm -- "${SOURCE}/${FILE}"
+done <"${LIST}"
+
+success "Moved ${#MOVED[@]} saves (${FILE_COUNT} files, $(human_bytes "${TOTAL_BYTES}")) to ${DEST}. Skyrim Saves directory size: $(du -sh "${SOURCE}" | cut -f1)"
+exit "${EXIT_STATUS}"

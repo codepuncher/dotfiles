@@ -37,4 +37,6 @@ init_links() {
   move_link .config/fontconfig fontconfig
   move_link .config/ngrok/ngrok.yml web/ngrok.yml
   move_link .config/systemd/user/corsair-headset.service systemd/corsair-headset.service
+  move_link .config/systemd/user/archive-skyrim-saves.service systemd/archive-skyrim-saves.service
+  move_link .config/systemd/user/archive-skyrim-saves.timer systemd/archive-skyrim-saves.timer
 }
